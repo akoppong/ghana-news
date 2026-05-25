@@ -1,65 +1,198 @@
-import Image from "next/image";
+import Header from "@/components/Header";
+import ArticleCard from "@/components/ArticleCard";
+import Link from "next/link";
+import { getAllArticles, getArticlesByCategory, CATEGORIES } from "@/lib/rss";
 
-export default function Home() {
+export const revalidate = 300;
+
+const categoryColors: Record<string, string> = {
+  politics: "#10b981",
+  business: "#3b82f6",
+  sports: "#ef4444",
+};
+
+export default async function HomePage() {
+  const [allArticles, ...categoryArticles] = await Promise.all([
+    getAllArticles(),
+    ...CATEGORIES.map((c) => getArticlesByCategory(c.slug)),
+  ]);
+
+  const featured = allArticles.slice(0, 4);
+  const latest = allArticles.slice(4, 16);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <Header />
+      <main
+        style={{
+          flex: 1,
+          maxWidth: 1200,
+          margin: "0 auto",
+          padding: "24px 16px",
+          width: "100%",
+        }}
+      >
+        {/* Breaking ticker */}
+        <div
+          style={{
+            background: "#f59e0b",
+            borderRadius: 6,
+            padding: "8px 16px",
+            marginBottom: 24,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            overflow: "hidden",
+          }}
+        >
+          <span
+            style={{
+              fontWeight: 800,
+              fontSize: 12,
+              color: "#000",
+              whiteSpace: "nowrap",
+              textTransform: "uppercase",
+            }}
+          >
+            Breaking
+          </span>
+          <span
+            style={{
+              fontSize: 13,
+              color: "#000",
+              fontWeight: 500,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {featured[0]?.title ||
+              "Latest Ghana news – stay informed with Ghana Daily"}
+          </span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        {/* Featured grid */}
+        {featured.length > 0 && (
+          <section style={{ marginBottom: 40 }}>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                gap: 16,
+              }}
+            >
+              {featured.map((article, i) => (
+                <ArticleCard
+                  key={article.id}
+                  article={article}
+                  featured={i === 0}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Latest news */}
+        <section style={{ marginBottom: 48 }}>
+          <h2
+            style={{
+              fontSize: 18,
+              fontWeight: 800,
+              marginBottom: 4,
+              paddingBottom: 12,
+              borderBottom: "2px solid #f59e0b",
+              color: "#f9fafb",
+            }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Latest News
+          </h2>
+          <div>
+            {latest.map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+            {latest.length === 0 && (
+              <p style={{ color: "#9ca3af", padding: "20px 0" }}>
+                Loading latest news...
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Category sections */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: 32,
+          }}
+        >
+          {CATEGORIES.map((cat, i) => {
+            const articles = categoryArticles[i] || [];
+            const color = categoryColors[cat.slug] || "#9ca3af";
+            return (
+              <section key={cat.slug}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: 4,
+                    paddingBottom: 12,
+                    borderBottom: `2px solid ${color}`,
+                  }}
+                >
+                  <h2
+                    style={{
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: "#f9fafb",
+                    }}
+                  >
+                    {cat.label}
+                  </h2>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    style={{ fontSize: 13, color, fontWeight: 600 }}
+                  >
+                    More →
+                  </Link>
+                </div>
+                <div>
+                  {articles.slice(0, 5).map((article) => (
+                    <ArticleCard key={article.id} article={article} />
+                  ))}
+                  {articles.length === 0 && (
+                    <p
+                      style={{
+                        color: "#9ca3af",
+                        padding: "20px 0",
+                        fontSize: 14,
+                      }}
+                    >
+                      Fetching {cat.label.toLowerCase()} news...
+                    </p>
+                  )}
+                </div>
+              </section>
+            );
+          })}
         </div>
       </main>
-    </div>
+
+      <footer
+        style={{
+          background: "#111827",
+          borderTop: "1px solid #374151",
+          padding: "24px 16px",
+          textAlign: "center",
+          marginTop: 48,
+        }}
+      >
+        <p style={{ fontSize: 13, color: "#6b7280" }}>
+          © {new Date().getFullYear()} Ghana Daily · Powered by Ghana&apos;s
+          leading news sources
+        </p>
+      </footer>
+    </>
   );
 }
